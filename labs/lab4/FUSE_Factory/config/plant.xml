@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Plant name="factory">
+    <Controller id="line-1" config="controllers/line-1.xml">
+        <Controller id="motor-a" config="controllers/motor-a.xml"/>
+    </Controller>
+</Plant>

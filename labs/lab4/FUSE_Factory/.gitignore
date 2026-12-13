@@ -1,0 +1,12 @@
+# Build output
+build/
+compile_commands.json
+
+# Test mount point
+mnt/
+
+# Editor / OS junk
+*.o
+*~
+*.swp
+.vscode/

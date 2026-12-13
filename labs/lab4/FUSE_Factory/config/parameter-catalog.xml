@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ParameterCatalog>
+    <Parameter name="position" id="290" type="SINT64" defaultValue="0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="velocity" id="291" type="FLOAT32" defaultValue="0.0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="acceleration" id="292" type="FLOAT32" defaultValue="0.0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="torque" id="294" type="FLOAT32" defaultValue="0.0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="torqueActMotor" id="150" type="FLOAT32" defaultValue="0.0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="temperature" id="1003" type="FLOAT32" defaultValue="25.0" writeable="false">
+        <Access>
+            <Read role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="velocityLimit" id="1004" type="FLOAT32" defaultValue="100.0" writeable="true">
+        <Access>
+            <Read role="user"/>
+            <Write role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="accelerationLimit" id="1005" type="FLOAT32" defaultValue="10.0" writeable="true">
+        <Access>
+            <Read role="user"/>
+            <Write role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="temperatureLimit" id="1006" type="FLOAT32" defaultValue="80.0" writeable="true">
+        <Access>
+            <Read role="user"/>
+            <Write role="user"/>
+        </Access>
+    </Parameter>
+    <Parameter name="torqueLimit" id="1007" type="FLOAT32" defaultValue="10.0" writeable="true">
+        <Access>
+            <Read role="user"/>
+            <Write role="user"/>
+        </Access>
+    </Parameter>
+</ParameterCatalog>
