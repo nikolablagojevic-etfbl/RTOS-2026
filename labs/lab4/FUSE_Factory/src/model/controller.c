@@ -50,6 +50,21 @@ Controller *controller_find_child(Controller *c, const char *id)
     return NULL;
 }
 
+int controller_remove_child(Controller *parent, Controller *child)
+{
+    int i, j;
+    for (i = 0; i < parent->child_count; i++) {
+        if (parent->children[i] == child) {
+            for (j = i; j < parent->child_count - 1; j++)
+                parent->children[j] = parent->children[j + 1];
+            parent->child_count--;
+            child->parent = NULL;
+            return 0;
+        }
+    }
+    return -1;
+}
+
 Param *controller_find_param(Controller *c, const char *name)
 {
     int i;
@@ -79,7 +94,6 @@ int controller_remove_param(Controller *c, const char *name)
     int i, j;
     for (i = 0; i < c->param_count; i++) {
         if (strcmp(c->params[i].def->name, name) == 0) {
-
             for (j = i; j < c->param_count - 1; j++)
                 c->params[j] = c->params[j + 1];
             c->param_count--;
@@ -103,4 +117,35 @@ void controller_update_state(Controller *c)
         c->state = STATE_READY;
     else
         c->state = STATE_VALID;
+}
+
+static void set_zero(Controller *c, const char *name)
+{
+    Param *p = controller_find_param(c, name);
+    if (p != NULL) {
+        p->value.f = 0.0f;
+        p->value.i = 0;
+    }
+}
+
+int controller_command(Controller *c, const char *cmd)
+{
+    if (strcmp(cmd, "run") == 0 || strcmp(cmd, "run\n") == 0) {
+        if (c->state != STATE_READY)
+            return -1;
+        c->state = STATE_RUNNING;
+        return 0;
+    }
+
+    if (strcmp(cmd, "stop") == 0 || strcmp(cmd, "stop\n") == 0) {
+        if (c->state != STATE_RUNNING)
+            return -1;
+        set_zero(c, "velocity");
+        set_zero(c, "acceleration");
+        c->state = STATE_READY;
+        controller_update_state(c);
+        return 0;
+    }
+
+    return -1;
 }

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "model/plant.h"
+#include "sim/sim.h"
 
 int failed = 0;
 
@@ -20,10 +21,12 @@ int main(void)
     Plant plant;
     Value v;
     char buf[64];
-    ParamDef temp, limit;
+    ParamDef temp, limit, vel, acc;
     ParamDef *t, *l;
-    Controller *line, *motor;
+    Controller *line, *motor, *m;
     Param *p;
+    float old_temp;
+    int i, sim_ok;
 
     printf("[types]\n");
     check(parse_value(TYPE_FLOAT32, "25.5\n", &v) == 0 && v.f == 25.5f, "\"25.5\" is a valid FLOAT32");
@@ -36,7 +39,12 @@ int main(void)
     check(strcmp(buf, "25.00\n") == 0, "25.0 is printed as \"25.00\"");
 
     printf("[catalog]\n");
-    check(plant_init(&plant, "config", ROLE_USER) == 0, "plant created");
+    if (plant_init(&plant, "config", ROLE_USER) != 0) {
+        check(0, "plant created (config folder not found)");
+        printf("\n%d TEST(S) FAILED\n", failed);
+        return failed;
+    }
+    check(1, "plant created");
 
     memset(&temp, 0, sizeof(temp));
     strcpy(temp.name, "temperature");
@@ -93,6 +101,70 @@ int main(void)
     check(controller_remove_param(motor, "temperature") == 0, "temperature removed");
     check(controller_remove_param(motor, "temperature") == -1, "removing it again fails");
     check(motor->param_count == 1, "motor-a has 1 parameter");
+
+    printf("[run / stop]\n");
+    vel = temp;
+    strcpy(vel.name, "velocity");
+    vel.default_value.f = 0.0f;
+    acc = vel;
+    strcpy(acc.name, "acceleration");
+    catalog_add(&plant.catalog, &vel);
+    catalog_add(&plant.catalog, &acc);
+
+    m = controller_new("m", NULL);
+    controller_add_child(plant.root, m);
+    check(controller_command(m, "run") == -1, "run refused in invalid");
+    controller_add_param(m, t);
+    check(m->state == STATE_VALID, "one parameter gives valid");
+    check(controller_command(m, "run") == -1, "run refused in valid");
+    controller_add_param(m, catalog_find(&plant.catalog, "velocity"));
+    controller_add_param(m, catalog_find(&plant.catalog, "acceleration"));
+    check(m->state == STATE_READY, "temperature + velocity + acceleration gives ready");
+    check(controller_command(m, "stop\n") == -1, "stop refused in ready");
+    check(controller_command(m, "jump\n") == -1, "unknown command refused");
+    check(controller_command(m, "run\n\n") == -1, "\"run\" with two newlines refused");
+    check(controller_command(m, "run\n") == 0 && m->state == STATE_RUNNING, "run\\n in ready gives running");
+    check(controller_command(m, "run") == -1, "run refused in running");
+
+    controller_find_param(m, "temperature")->value.f = 60.0f;
+    controller_find_param(m, "velocity")->value.f = 12.0f;
+    controller_find_param(m, "acceleration")->value.f = 3.0f;
+    check(controller_command(m, "stop") == 0 && m->state == STATE_READY, "stop in running gives ready");
+    check(controller_find_param(m, "velocity")->value.f == 0.0f, "velocity is 0 after stop");
+    check(controller_find_param(m, "acceleration")->value.f == 0.0f, "acceleration is 0 after stop");
+    check(controller_find_param(m, "temperature")->value.f == 60.0f, "temperature keeps its value after stop");
+
+    printf("[simulation]\n");
+    check(controller_command(m, "run") == 0, "m is running");
+    sim_ok = 1;
+    for (i = 0; i < 1000; i++) {
+        old_temp = controller_find_param(m, "temperature")->value.f;
+        sim_step(m);
+        if (controller_find_param(m, "velocity")->value.f < 0.0f)
+            sim_ok = 0;
+        if (controller_find_param(m, "acceleration")->value.f < 0.0f)
+            sim_ok = 0;
+        if (controller_find_param(m, "temperature")->value.f - old_temp > 0.5001f ||
+            old_temp - controller_find_param(m, "temperature")->value.f > 0.5001f)
+            sim_ok = 0;
+    }
+    check(sim_ok, "1000 steps: velocity, acceleration >= 0, temperature moves <= 0.5");
+    check(controller_find_param(m, "velocity")->value.f > 0.0f, "velocity has changed");
+    check(controller_command(m, "stop") == 0, "m is stopped");
+
+    printf("[add / remove]\n");
+    check(m->state == STATE_READY, "m is ready again");
+    check(controller_remove_param(m, "velocity") == 0 && m->state == STATE_VALID,
+          "removing velocity gives valid");
+    controller_remove_param(m, "temperature");
+    check(m->state == STATE_VALID, "only acceleration left: still valid");
+    controller_remove_param(m, "acceleration");
+    check(m->state == STATE_INVALID && m->param_count == 0, "no parameters left: invalid");
+    check(controller_remove_child(plant.root, m) == 0, "m removed from root");
+    check(controller_find_child(plant.root, "m") == NULL, "m is not found any more");
+    check(m->parent == NULL, "m has no parent");
+    check(controller_remove_child(plant.root, m) == -1, "removing m again fails");
+    controller_free(m);
 
     plant_free(&plant);
 

@@ -17,9 +17,10 @@ set(MODEL_FILES
     src/model/plant.c
     src/xml/xml_parser.c
     src/config/config.c
+    src/sim/sim.c
 )
 
-add_executable(fuse_factory src/main.c src/fs/fs_ops.c ${MODEL_FILES})
+add_executable(fuse_factory src/main.c src/fs/fs_ops.c src/fs/path.c ${MODEL_FILES})
 target_link_libraries(fuse_factory ${FUSE3_LIBRARIES} Threads::Threads)
 
 add_executable(test_model src/tests/test_model.c ${MODEL_FILES})

@@ -181,13 +181,11 @@ static XmlNode *parse_element(Parser *p)
     while (1) {
         skip_spaces(p);
         if (starts_with(p, "/>")) {
-
             advance(p);
             advance(p);
             return node;
         }
         if (peek(p) == '>') {
-
             advance(p);
             break;
         }
@@ -200,7 +198,6 @@ static XmlNode *parse_element(Parser *p)
     }
 
     while (1) {
-
         while (peek(p) != '\0' && peek(p) != '<')
             advance(p);
 
@@ -220,7 +217,6 @@ static XmlNode *parse_element(Parser *p)
         }
 
         if (starts_with(p, "</")) {
-
             advance(p);
             advance(p);
             if (read_name(p, closing, XML_MAX_NAME) != 0)

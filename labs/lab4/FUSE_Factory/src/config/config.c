@@ -344,7 +344,6 @@ static int load_plant(Plant *plant, char *error, int error_size)
 
 int config_load(Plant *plant, char *error, int error_size)
 {
-
     if (load_catalog(plant, error, error_size) != 0)
         return -1;
     if (load_plant(plant, error, error_size) != 0)

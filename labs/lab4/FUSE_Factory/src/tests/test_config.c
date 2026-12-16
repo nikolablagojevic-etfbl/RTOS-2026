@@ -89,17 +89,39 @@ void test_real_config(void)
     Plant plant;
     char error[512];
     Controller *line, *motor;
+    ParamDef *def;
+    Param *param;
 
     printf("[config/ folder]\n");
-    check(plant_init(&plant, "config", ROLE_ADMIN) == 0, "plant created");
+    if (plant_init(&plant, "config", ROLE_ADMIN) != 0) {
+        check(0, "plant created (config folder not found)");
+        return;
+    }
+    check(1, "plant created");
     check(config_load(&plant, error, sizeof(error)) == 0, "config loaded without errors");
 
     check(strcmp(plant.name, "factory") == 0, "plant name is factory");
     check(plant.catalog.count == 10, "catalog has 10 parameters");
-    check(catalog_find(&plant.catalog, "position")->type == TYPE_SINT64, "position is SINT64");
-    check(catalog_find(&plant.catalog, "velocityLimit")->writeable == 1, "velocityLimit is writeable");
-    check(catalog_find(&plant.catalog, "velocityLimit")->write_role == ROLE_USER, "velocityLimit write role is user");
-    check(catalog_find(&plant.catalog, "temperature")->write_role == ROLE_NOBODY, "temperature has no write role");
+
+    def = catalog_find(&plant.catalog, "position");
+    if (def == NULL)
+        check(0, "position is in the catalog");
+    else
+        check(def->type == TYPE_SINT64, "position is SINT64");
+
+    def = catalog_find(&plant.catalog, "velocityLimit");
+    if (def == NULL) {
+        check(0, "velocityLimit is in the catalog");
+    } else {
+        check(def->writeable == 1, "velocityLimit is writeable");
+        check(def->write_role == ROLE_USER, "velocityLimit write role is user");
+    }
+
+    def = catalog_find(&plant.catalog, "temperature");
+    if (def == NULL)
+        check(0, "temperature is in the catalog");
+    else
+        check(def->write_role == ROLE_NOBODY, "temperature has no write role");
 
     line = controller_find_child(plant.root, "line-1");
     check(line != NULL, "line-1 exists");
@@ -110,8 +132,11 @@ void test_real_config(void)
         if (motor != NULL) {
             check(motor->param_count == 3, "motor-a has 3 parameters");
             check(motor->state == STATE_READY, "motor-a is ready");
-            check(controller_find_param(motor, "temperature")->value.f == 25.0f,
-                  "temperature = 25.0 (defaultValue)");
+            param = controller_find_param(motor, "temperature");
+            if (param == NULL)
+                check(0, "motor-a has a temperature parameter");
+            else
+                check(param->value.f == 25.0f, "temperature = 25.0 (defaultValue)");
         }
     }
 
@@ -151,7 +176,10 @@ void expect_error(const char *what, const char *catalog, const char *plant_xml,
     if (motor != NULL)
         write_file("controllers/m.xml", motor);
 
-    plant_init(&plant, TEST_DIR, ROLE_ADMIN);
+    if (plant_init(&plant, TEST_DIR, ROLE_ADMIN) != 0) {
+        check(0, "plant created (test folder not found)");
+        return;
+    }
     result = config_load(&plant, error, sizeof(error));
     plant_free(&plant);
 
@@ -170,9 +198,12 @@ void test_bad_configs(void)
     write_file("parameter-catalog.xml", GOOD_CATALOG);
     write_file("plant.xml", GOOD_PLANT);
     write_file("controllers/m.xml", GOOD_MOTOR);
-    plant_init(&plant, TEST_DIR, ROLE_ADMIN);
-    check(config_load(&plant, error, sizeof(error)) == 0, "small good config loads");
-    plant_free(&plant);
+    if (plant_init(&plant, TEST_DIR, ROLE_ADMIN) != 0) {
+        check(0, "plant created (test folder not found)");
+    } else {
+        check(config_load(&plant, error, sizeof(error)) == 0, "small good config loads");
+        plant_free(&plant);
+    }
 
     expect_error("broken XML",
         "<ParameterCatalog><Parameter></ParameterCatalog>", GOOD_PLANT, GOOD_MOTOR);

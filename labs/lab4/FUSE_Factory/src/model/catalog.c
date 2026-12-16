@@ -31,7 +31,6 @@ int can_read(ParamDef *def, Role role)
 
 int can_write(ParamDef *def, Role role)
 {
-
     if (!def->writeable)
         return 0;
     return role >= def->write_role;
