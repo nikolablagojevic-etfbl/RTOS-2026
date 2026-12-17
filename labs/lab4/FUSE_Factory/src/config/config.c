@@ -20,10 +20,14 @@ int is_valid_name(const char *name)
     return 1;
 }
 
+//pravi putanju
+
 static void make_path(Plant *plant, const char *file, char *out, int size)
 {
     snprintf(out, size, "%s/%s", plant->config_dir, file);
 }
+
+//rekurzivna funkcija koja pretrazije stablo rekurzivno
 
 static Controller *find_anywhere(Controller *c, const char *id)
 {
@@ -39,6 +43,8 @@ static Controller *find_anywhere(Controller *c, const char *id)
     }
     return NULL;
 }
+
+//ova funkcija ucitava prava pisanja i citanja iz kataloga parametara
 
 static int load_access(XmlNode *access, ParamDef *def, const char *file,
                        char *error, int error_size)

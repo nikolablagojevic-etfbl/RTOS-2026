@@ -53,13 +53,13 @@ static int fs_getattr(const char *path, struct stat *st,
     node = resolve_path(plant, path);
 
     if (node.type == NODE_ROOT || node.type == NODE_CONTROLLER) {
-        st->st_mode  = S_IFDIR | 0755;
+        st->st_mode  = S_IFDIR | 0755; // pravo pristupa za direktorijum
         st->st_nlink = 2 + node.controller->child_count;
     } else if (node.type == NODE_PARAM) {
         if (node.param->def->writeable)
-            st->st_mode = S_IFREG | 0644;
+            st->st_mode = S_IFREG | 0644; //pravo pristupa za fajl u koji mozemo pisati
         else
-            st->st_mode = S_IFREG | 0444;
+            st->st_mode = S_IFREG | 0444; //pravo pristupa za fajl u koji ne mozemo pisati
         st->st_nlink = 1;
         st->st_size = type_size(node.param->def->type);
     } else if (node.type == NODE_STATE) {
@@ -333,6 +333,7 @@ static int fs_rmdir(const char *path)
     return result;
 }
 
+//touch
 static int fs_create(const char *path, mode_t mode, struct fuse_file_info *fi)
 {
     Plant *plant = get_plant();
@@ -374,6 +375,7 @@ static int fs_create(const char *path, mode_t mode, struct fuse_file_info *fi)
     return result;
 }
 
+//rm
 static int fs_unlink(const char *path)
 {
     Plant *plant = get_plant();
@@ -402,6 +404,7 @@ static int fs_unlink(const char *path)
     return result;
 }
 
+//promjena vremena pri novom touch
 static int fs_utimens(const char *path, const struct timespec tv[2],
                       struct fuse_file_info *fi)
 {
@@ -419,6 +422,7 @@ static int fs_utimens(const char *path, const struct timespec tv[2],
     return 0;
 }
 
+//fakticki nema nikakve funkcije sem da odbije chmod
 static int fs_chmod(const char *path, mode_t mode, struct fuse_file_info *fi)
 {
     Plant *plant = get_plant();
@@ -435,6 +439,7 @@ static int fs_chmod(const char *path, mode_t mode, struct fuse_file_info *fi)
     return -EPERM;
 }
 
+//fakticki nema nikakve funkcije sem da odbije chown
 static int fs_chown(const char *path, uid_t uid, gid_t gid,
                     struct fuse_file_info *fi)
 {
